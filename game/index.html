@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunbanner Tactics — a bright little turn-based tactics game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(180deg, #aee3ff 0%, #d8f3ff 34%, #eaf9d8 100%);
+    color: #21381f; min-height: 100vh; padding: 14px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: linear-gradient(90deg, #fff8dc, #ffe9a8);
+    border: 3px solid #e0a92e; border-radius: 16px; padding: 10px 18px;
+    box-shadow: 0 4px 14px rgba(90, 70, 10, 0.18);
+  }
+  header .sun { font-size: 38px; line-height: 1; }
+  h1 { font-size: 31px; letter-spacing: 0.4px; color: #7a4d00; }
+  h1 span { color: #d97b06; }
+  .tagline { font-size: 14px; color: #6b5a2a; font-weight: 600; }
+  .hud { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    background: #ffffff; border: 2px solid #e8cf8a; border-radius: 999px;
+    padding: 5px 13px; font-weight: 800; font-size: 14px; color: #6b4e00;
+  }
+  .pill.blue { border-color: #9fd0ff; color: #155a9e; }
+  .pill.red { border-color: #ffb3a7; color: #b02a1e; }
+  main { display: flex; gap: 14px; margin-top: 14px; align-items: flex-start; }
+  .board-card {
+    background: #ffffff; border: 3px solid #8fce62; border-radius: 18px; padding: 10px;
+    box-shadow: 0 8px 22px rgba(50, 100, 40, 0.22);
+  }
+  canvas { display: block; border-radius: 10px; cursor: pointer; }
+  .order {
+    display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap;
+    font-size: 13px; font-weight: 700; color: #46603f;
+  }
+  .order .chip {
+    border-radius: 999px; padding: 3px 10px; color: #fff; font-size: 12.5px;
+  }
+  .order .chip.hero { background: #2f7fe0; }
+  .order .chip.enemy { background: #e03a2f; }
+  .order .chip.done { opacity: 0.45; }
+  aside {
+    flex: 1; min-width: 270px; background: rgba(255, 255, 255, 0.92);
+    border: 3px solid #ffd94d; border-radius: 18px; padding: 14px 16px;
+    box-shadow: 0 8px 22px rgba(90, 70, 10, 0.16);
+  }
+  aside h2 { font-size: 17px; color: #7a4d00; margin-bottom: 6px; }
+  #objective { font-size: 13.5px; font-weight: 600; color: #55663f; margin-bottom: 10px; }
+  #unit-card {
+    background: linear-gradient(180deg, #fffdf2, #fff3cf); border: 2px solid #ecd27a;
+    border-radius: 12px; padding: 10px 12px; min-height: 118px; font-size: 14px;
+  }
+  #unit-card .name { font-size: 19px; font-weight: 900; color: #5c4300; }
+  #unit-card .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 5px 0; font-weight: 700; }
+  #forecast {
+    margin-top: 8px; background: #ffe9e4; border: 2px dashed #ff8a70; border-radius: 10px;
+    padding: 7px 10px; font-weight: 800; color: #8c2b18; display: none; font-size: 13.5px;
+  }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  button {
+    font: inherit; font-weight: 900; font-size: 15px; border: none; cursor: pointer;
+    border-radius: 12px; padding: 11px 8px; color: #fff;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); transition: transform 0.05s, filter 0.1s;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+  button:disabled { opacity: 0.42; cursor: default; }
+  #btn-attack { background: #e4572e; }
+  #btn-skill { background: #8b5cf6; }
+  #btn-wait { background: #7d9b76; }
+  #btn-end { background: #2f7fe0; grid-column: span 2; font-size: 17px; padding: 13px; }
+  .small-row { display: flex; gap: 8px; margin-top: 8px; }
+  .small-row button { flex: 1; background: #f0e6c8; color: #6b4e00; font-size: 13px; padding: 8px; }
+  #log {
+    margin-top: 12px; background: #f4fbef; border: 2px solid #cde8b8; border-radius: 12px;
+    padding: 9px 12px; font-size: 13px; line-height: 1.5; min-height: 104px; color: #39512f;
+  }
+  #log div:first-child { font-weight: 800; color: #234016; }
+  .help { margin-top: 10px; font-size: 12.5px; color: #6b7a5c; line-height: 1.55; }
+  .help b { color: #46603f; }
+  #banner {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(255, 248, 220, 0.55); z-index: 5;
+  }
+  #banner .card {
+    background: #ffffff; border: 4px solid #ffcf4d; border-radius: 22px; padding: 30px 44px;
+    text-align: center; box-shadow: 0 18px 44px rgba(90, 70, 10, 0.3); max-width: 520px;
+  }
+  #banner h2 { font-size: 38px; color: #d97b06; margin-bottom: 8px; }
+  #banner p { font-size: 16px; font-weight: 600; color: #55663f; margin-bottom: 18px; line-height: 1.5; }
+  #banner button { background: #37a86b; font-size: 18px; padding: 13px 34px; }
+  footer { text-align: center; margin-top: 12px; font-size: 12.5px; color: #7a8a68; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="sun">☀️</div>
+    <div>
+      <h1>Sunbanner <span>Tactics</span></h1>
+      <div class="tagline">Four heroes, one golden banner, three sunny battlefields.</div>
+    </div>
+    <div class="hud">
+      <div class="pill" id="hud-map">Map 1 / 3</div>
+      <div class="pill blue" id="hud-turn">Turn 1 · Your move</div>
+      <div class="pill red" id="hud-enemies">Enemies: 5</div>
+      <div class="pill" id="hud-score">Score: 0</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="board-card">
+      <canvas id="board" width="684" height="532"></canvas>
+      <div class="order" id="order"><span>Turn order:</span></div>
+    </div>
+
+    <aside>
+      <h2 id="map-name">Map 1 · Banner Meadow</h2>
+      <div id="objective"></div>
+      <div id="unit-card"></div>
+      <div id="forecast"></div>
+      <div class="buttons">
+        <button id="btn-attack">⚔️ Attack</button>
+        <button id="btn-skill">✨ Skill</button>
+        <button id="btn-wait">⏳ Wait</button>
+        <button id="btn-undo">↩️ Undo move</button>
+        <button id="btn-end">End Turn ▶ Enemy moves</button>
+      </div>
+      <div class="small-row">
+        <button id="btn-restart">↻ Restart map</button>
+        <button id="btn-sound">🔊 Sound on</button>
+        <button id="btn-help">? How to play</button>
+      </div>
+      <div id="log"></div>
+      <div class="help" id="help" style="display:none">
+        <b>Click a hero</b> (blue ring), then a <b>blue tile</b> to move.
+        <b>Red tiles</b> are attack range — hover an enemy for the damage forecast,
+        click to strike. Every hero moves + acts once per turn, then End Turn.<br>
+        <b>Forest</b> = cover (shots miss), <b>hill</b> = +1 range for bow &amp; magic,
+        <b>village</b> = strong defence, <b>river</b> blocks movement — use bridges.<br>
+        Skills: Knight guards, Archer volleys, Mage fireballs, Cleric heals.
+        Keys: arrows + Enter, Tab next hero, E end turn, Esc cancel.
+      </div>
+    </aside>
+  </main>
+  <footer>Sunbanner Tactics · an original turn-based tactics game · defeat every enemy on all 3 maps to win the campaign</footer>
+</div>
+
+<div id="banner"><div class="card">
+  <h2 id="banner-title">Victory!</h2>
+  <p id="banner-text"></p>
+  <button id="banner-btn">Continue ▶</button>
+</div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
